@@ -1,6 +1,6 @@
 ---
 name: coexist
-description: Write or rewrite a PR description, GitHub issue or Linear issue for two readers, a short part for people with the agent's context folded under "For AI agents". Use when opening or editing a PR, filing an issue, or cleaning up an existing description.
+description: Write or rewrite a PR title and description, GitHub issue or Linear issue for two readers, a short part for people with the agent's context folded under "For AI agents". Use when opening or editing a PR, filing an issue, or cleaning up an existing description.
 ---
 
 # Coexist
@@ -58,11 +58,17 @@ The reader knows the product and did not watch the work.
 - Then the why, in a sentence or two, when the outcome does not carry it.
 - Then one line on how it was proven, or how to try it.
 - Under about 120 words. Mechanism, file paths and function names go to the agent part unless a reviewer needs one to decide.
-- Lines that tooling parses stay exactly as written: the closing-keyword line (`Fixes #123`), the checklist with its checked boxes, screenshots.
+- The closing-keyword line is bare, on its own line: `Fixes #123`, or `Fixes owner/repo#123` for an issue in another repository. Wrapped in a markdown link, it does not close the issue on merge.
+- Lines and blocks that tooling owns stay exactly as written: the checklist with its checked boxes, and a block a bot writes between comment markers (`<!-- name -->` ... `<!-- /name -->`). The bot rewrites its block on its next run, so an edit inside it is lost.
 - A to-do list people act on (decisions, follow-ups) stays here.
 - A diagram, when the change has a shape that sentences flatten (see Diagrams below). It does not count toward the 120 words.
+- Screenshots, when people can see the change (see Screenshots below). They do not count toward the 120 words either.
 
 Then take out AI writing tells. With the `ce-noslop` skill installed, run it with `mode:edit` on the human part. Without it, hold each sentence to five tests: it states a fact rather than a feeling, it would be false in another project, it names who does the verb, it reads on the first pass, and the first sentence carries the outcome.
+
+### The title
+
+More people read the title than the description: in the PR list, in notifications, and in the changelog, where tools such as release-drafter print it as written. Write it for someone who uses the project. A PR's title says what they get or stop hitting: `CSV exports keep every row after a date filter`, not `Fix pagination count in CsvExport`. An issue's title says what is broken or wanted. Keep the repository's convention when it has one, such as a `fix:` prefix. A rewrite fixes a title that only a reviewer would understand, too.
 
 ### Diagrams
 
@@ -104,6 +110,22 @@ On GitHub, an alert box marks what a reviewer must not miss: `> [!WARNING]` for 
 > `config.root_path` is now `config.mount_path`. Apps that still set the old name fail to boot.
 ```
 
+### Screenshots
+
+When people can see the change, show a before and an after: the same page at the same viewport, in the description rather than a comment. Fill the template's screenshots section when it has one. Otherwise end the human part, before the fold, with:
+
+```markdown
+## Screenshots
+
+<one-line caption>
+
+| Before | After |
+| ------ | ----- |
+| ![before](./before.png) | ![after](./after.png) |
+```
+
+Save the images beside the body file and, from that directory, pass each one to `gh pr create` or `gh pr edit` with `--attach` (gh 2.99 or newer). gh uploads them to the same storage a file dragged into the browser goes to, and rewrites each local path to the uploaded URL. An upload cannot be taken back, so attach only on the real create or edit. A change nobody sees gets no screenshots.
+
 ## 3. Write the agent part
 
 This reader has the repo and none of your context. Write what it cannot find by looking: the reason behind a choice, the gotcha, the rejected path, the exact command. What the diff or the code already says stays out. With the `writing-for-agents` skill installed, load it first.
@@ -131,8 +153,16 @@ Drop a heading with nothing under it. Bullets, paths and commands carry this par
 - Every fact from step 1 sits in one of the two parts, and nothing appears that the sources do not state. A short description with no mechanism to fold stays as it is.
 - Every ` ```mermaid ` block passes the mermaid-cli check from step 2.
 - Other issues are named as bare references (`#12`, `owner/repo#12`) with no fix, close or resolve word in front. GitHub and release tools read closing keywords anywhere in a body, the fold included.
-- Publish: `gh pr edit N --repo <owner/repo> --body-file body.md`, `gh issue edit N --repo <owner/repo> --body-file body.md`, or Linear's API or MCP (`save_issue`).
+- A person the description speaks to, such as the reporter of the bug it fixes, is named by their GitHub `@login`, taken from the thread (`gh issue view N --json author,comments`). A bare first name notifies nobody.
+- Publish: `gh pr edit N --repo <owner/repo> --title "..." --body-file body.md`, `gh issue edit N --repo <owner/repo> --body-file body.md`, or Linear's API or MCP (`save_issue`).
 - A Linear description holding uploaded images is edited with partial updates (the MCP's `patch` operations), leaving the image lines alone. Linear returns upload URLs signed with a five-minute expiry on every read, so a full description sent back stores links that break.
-- Read it back. Done when the human part shows in full, the agent part sits collapsed under "For AI agents", and the signature is the last line.
+- Read it back. Done when the human part shows in full, the agent part sits collapsed under "For AI agents", and the signature is the last line. For a PR into the default branch, `gh pr view N --repo <owner/repo> --json closingIssuesReferences` also lists every issue the closing line names.
 
 Rewrite only text your team or its agents wrote. An issue filed by a customer or an outside contributor stays as its author wrote it.
+
+## Someone else's repository
+
+A PR or issue on a repository your team does not own goes out under the user's name, so it speaks as them:
+
+- First person: "I reproduced this on 2.3." The agent's share is work they handed it: "my agent traced it to `parser.rb`."
+- Show the user the draft, and post it only after they say yes.
